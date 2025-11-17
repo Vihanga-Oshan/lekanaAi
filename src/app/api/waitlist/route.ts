@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { pool, ping } from "@/lib/db";
+// Verify DB connectivity once on cold start
+ping().then(() => {
+  console.log("DB ping successful");
+}).catch((err) => {
+  console.error("DB ping failed:", err);
+});
 
 
 const transporter = nodemailer.createTransport({
@@ -105,7 +112,7 @@ const createEmailHTML = (company: string | null, docs: string | null) => {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { email, company, docs } = body;
+    const { email, company, docs, documents } = body;
 
     // Validate email
     if (!email || !email.includes("@")) {
@@ -114,6 +121,16 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Insert waitlist submission into PostgreSQL
+    const documentsValue = (typeof documents === "string" ? documents : undefined) ??
+      (typeof docs === "string" ? docs : undefined) ?? null;
+
+    await pool.query(
+      "INSERT INTO waitlist (email, company, documents) VALUES ($1, $2, $3)",
+      [email, company ?? null, documentsValue]
+    );
+    console.log("Waitlist insert successful for:", email);
 
    
     const mailOptions = {
