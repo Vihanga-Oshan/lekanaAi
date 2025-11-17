@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #020205;
+  --foreground: #f9fafb;
 }
 
 @theme inline {
@@ -14,13 +14,118 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #050816;
+    --foreground: #f9fafb;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", sans-serif;
+}
+
+/* Subtle square grid background */
+.bg-lekana-grid {
+  position: relative;
+  background-color: #020205;
+  background-image: linear-gradient(
+      rgba(148, 163, 184, 0.08) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(148, 163, 184, 0.08) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+}
+
+.bg-lekana-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at top,
+    rgba(96, 165, 250, 0.12),
+    transparent 55%
+  );
+  pointer-events: none;
+}
+
+/* Horizontal text that moves vertically for "lekana" */
+.vertical-text-pair {
+  display: flex;
+  align-items: center;
+  gap: 2.75rem;
+}
+
+.vertical-text {
+  display: inline-flex;
+  gap: 1.5rem;
+}
+
+.vertical-word {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 160vh;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+.vertical-word-up {
+  animation: scroll-vertical-up 18s linear infinite;
+}
+
+.vertical-word-down {
+  animation: scroll-vertical-down 18s linear infinite;
+}
+
+.vertical-word:nth-of-type(odd) {
+  animation-delay: -6s;
+}
+
+.vertical-word:nth-of-type(even) {
+  animation-delay: -3s;
+}
+
+.vertical-text-inverse {
+  opacity: 0.7;
+}
+
+.vertical-word-inverse.vertical-word-up {
+  animation-delay: -2s;
+}
+
+.vertical-word-inverse.vertical-word-down {
+  animation-delay: -11s;
+}
+
+@keyframes scroll-vertical-up {
+  0% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes scroll-vertical-down {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+.animate-vertical-up {
+  animation: scroll-vertical-up 6s linear infinite;
+}
+
+.animate-vertical-down {
+  animation: scroll-vertical-down 6s linear infinite;
 }
