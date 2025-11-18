@@ -14,13 +14,24 @@ const transporter = nodemailer.createTransport({
   port: 465,
   secure: true, 
   auth: {
-    user: "hasindu.balasooriya@gmail.com",
-    pass: "yhql atkw pguh hcxc",
+    user: process.env.MAIL_USER,
+    pass: process.env.MAIL_PASS,
   },
 });
 
 
-const createEmailHTML = (company: string | null, docs: string | null) => {
+const createEmailHTML = (
+  company: string | null,
+  docs: string | null,
+  extras?: {
+    name?: string | null;
+    contact?: string | null;
+    role?: string | null;
+    industry?: string | null;
+    volume?: string | null;
+    agree?: boolean | null;
+  }
+) => {
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -62,7 +73,7 @@ const createEmailHTML = (company: string | null, docs: string | null) => {
               </ul>
               
               ${
-                company || docs
+                company || docs || (extras && (extras.name || extras.contact || extras.role || extras.industry || extras.volume))
                   ? `
               <div style="background-color: #1a1a1a; border-radius: 12px; padding: 24px; margin-bottom: 32px; border: 1px solid #35E26E; border-left: 4px solid #35E26E;">
                 <p style="margin: 0 0 16px; color: #35E26E; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">
@@ -76,6 +87,31 @@ const createEmailHTML = (company: string | null, docs: string | null) => {
                 ${
                   docs
                     ? `<p style="margin: 0; color: #e5e5e5; font-size: 16px;"><strong style="color: #35E26E;">Documents to digitize:</strong> ${docs}</p>`
+                    : ""
+                }
+                ${
+                  extras?.name
+                    ? `<p style="margin: 12px 0 0; color: #e5e5e5; font-size: 16px;"><strong style=\"color: #35E26E;\">Name:</strong> ${extras.name}</p>`
+                    : ""
+                }
+                ${
+                  extras?.contact
+                    ? `<p style="margin: 8px 0 0; color: #e5e5e5; font-size: 16px;"><strong style=\"color: #35E26E;\">Contact:</strong> ${extras.contact}</p>`
+                    : ""
+                }
+                ${
+                  extras?.role
+                    ? `<p style="margin: 8px 0 0; color: #e5e5e5; font-size: 16px;"><strong style=\"color: #35E26E;\">Role:</strong> ${extras.role}</p>`
+                    : ""
+                }
+                ${
+                  extras?.industry
+                    ? `<p style="margin: 8px 0 0; color: #e5e5e5; font-size: 16px;"><strong style=\"color: #35E26E;\">Industry:</strong> ${extras.industry}</p>`
+                    : ""
+                }
+                ${
+                  extras?.volume
+                    ? `<p style="margin: 8px 0 0; color: #e5e5e5; font-size: 16px;"><strong style=\"color: #35E26E;\">Document volume:</strong> ${extras.volume}</p>`
                     : ""
                 }
               </div>
@@ -112,7 +148,7 @@ const createEmailHTML = (company: string | null, docs: string | null) => {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { email, company, docs, documents } = body;
+    const { email, company, name, contact, role, industry, volume, agree, workflows } = body;
 
     // Validate email
     if (!email || !email.includes("@")) {
@@ -122,23 +158,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Insert waitlist submission into PostgreSQL
-    const documentsValue = (typeof documents === "string" ? documents : undefined) ??
-      (typeof docs === "string" ? docs : undefined) ?? null;
-
+    // Insert waitlist submission into PostgreSQL with individual columns
     await pool.query(
-      "INSERT INTO waitlist (email, company, documents) VALUES ($1, $2, $3)",
-      [email, company ?? null, documentsValue]
+      `INSERT INTO waitlist (name, company, email, contact, role, industry, volume, workflows, agree) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        name ?? null,
+        company ?? null,
+        email,
+        contact ?? null,
+        role ?? null,
+        industry ?? null,
+        volume ?? null,
+        workflows ?? null,
+        agree ?? false
+      ]
     );
     console.log("Waitlist insert successful for:", email);
 
    
     const mailOptions = {
-      from: "hasindu.balasooriya@gmail.com",
+      from: process.env.MAIL_USER,
       to: email, // Send to the client who signed up
       subject: "Welcome to the Lekana Waitlist!",
-      text: `Thank you for joining the Lekana waitlist!\n\nWe're excited to have you on board. Lekana is your AI-powered document workspace that helps you scan PDFs, extract key fields, categorize documents, and sync clean data into your existing tools.\n\n${company ? `Company: ${company}\n` : ""}${docs ? `Documents to digitize: ${docs}\n` : ""}\nWe'll notify you as soon as Lekana is ready for early access.\n\nBest regards,\nThe Lekana Team`,
-      html: createEmailHTML(company || null, docs || null),
+      text: `Thank you for joining the Lekana waitlist!\n\nWe're excited to have you on board. Lekana is your AI-powered document workspace that helps you scan PDFs, extract key fields, categorize documents, and sync clean data into your existing tools.\n\n${company ? `Company: ${company}\n` : ""}${workflows ? `Workflows to automate: ${workflows}\n` : ""}\nWe'll notify you as soon as Lekana is ready for early access.\n\nBest regards,\nThe Lekana Team`,
+      html: createEmailHTML(company || null, (workflows ?? null), {
+        name: typeof name === "string" ? name : null,
+        contact: typeof contact === "string" ? contact : null,
+        role: typeof role === "string" ? role : null,
+        industry: typeof industry === "string" ? industry : null,
+        volume: typeof volume === "string" ? volume : null,
+        agree: typeof agree === "boolean" ? agree : null,
+      }),
     };
 
     // Send the email
